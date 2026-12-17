@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { AnomalyList } from "@/components/anomaly-list";
+import { ChatPanel } from "@/components/chat-panel";
 import { DataTable } from "@/components/data-table";
 import { FilterPanel } from "@/components/filter-panel";
 import { KpiStrip } from "@/components/kpi-strip";
@@ -250,6 +251,8 @@ export function Dashboard({ data }: { data: DashboardData }) {
           days={data.days}
         />
       </main>
+
+      <ChatPanel filters={filters} />
     </div>
   );
 }

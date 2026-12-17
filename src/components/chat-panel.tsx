@@ -1,6 +1,12 @@
 "use client";
 
-import { useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import type {
   ChatErrorResponse,
   ChatMessage,
@@ -11,7 +17,7 @@ import type {
 
 const SUGGESTIONS = [
   "¿Cuál es el promedio del rango activo?",
-  "¿Cuál fue la hora con mayor promedio?",
+  "¿Cuál fue la hora con mayor promedio entre semana?",
   "¿Cuántos huecos hay y cuál es el más largo?",
   "¿Cuál es la anomalía más severa?",
 ];
@@ -39,6 +45,7 @@ function isErrorResponse(value: unknown): value is ChatErrorResponse {
 }
 
 export function ChatPanel({ filters }: { filters: FilterState }) {
+  const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -49,13 +56,49 @@ export function ChatPanel({ filters }: { filters: FilterState }) {
     tools: string[];
   } | null>(null);
 
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    inputRef.current?.focus();
+
+    function handleKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || !scrollRef.current) return;
+    scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+  }, [open, messages, loading]);
+
+  function openChat() {
+    setOpen(true);
+  }
+
+  function closeChat() {
+    setOpen(false);
+    buttonRef.current?.focus();
+  }
+
   async function submitQuestion(rawText: string) {
     const text = rawText.trim();
     if (!text || loading) return;
     setLoading(true);
     setError(null);
 
-    const userMessage: ChatMessage = { role: "user", content: text.slice(0, 1200) };
+    const userMessage: ChatMessage = {
+      role: "user",
+      content: text.slice(0, 1200),
+    };
     const requestBody: ChatRequest = {
       messages: buildRequestMessages(messages, userMessage),
       filters,
@@ -122,7 +165,7 @@ export function ChatPanel({ filters }: { filters: FilterState }) {
     void submitQuestion(input);
   }
 
-  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+  function handleKeyDown(event: ReactKeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
       void submitQuestion(input);
@@ -130,124 +173,211 @@ export function ChatPanel({ filters }: { filters: FilterState }) {
   }
 
   return (
-    <section
-      aria-labelledby="chat-title"
-      className="overflow-hidden rounded-2xl border border-[#243633] bg-[#0f1b1a] text-white shadow-[0_18px_40px_rgba(15,27,26,0.20)]"
-    >
-      <div className="flex items-start justify-between gap-3 border-b border-[#243633] px-5 py-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              className="h-2 w-2 rounded-full bg-[#ff441f]"
-            />
-            <h2 id="chat-title" className="text-base font-semibold">
-              Conversa con botti
-            </h2>
-          </div>
-          <p className="mt-1 text-xs leading-5 text-[#a9b8b5]">
-            Usa los filtros activos del dashboard. El LLM redacta; los cálculos
-            salen de herramientas deterministas.
-          </p>
-        </div>
-      </div>
-
-      <div className="max-h-[360px] space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
-        {messages.length === 0 && (
-          <div className="rounded-xl border border-[#2c403d] bg-[#142320] px-4 py-3 text-sm leading-6 text-[#c9d5d2]">
-            Pregunta por promedios, mínimos, máximos, patrones por hora o día,
-            anomalías o calidad de los datos. Todavía no hay mensajes.
-          </div>
-        )}
-        {messages.map((message, index) => (
-          <div
-            key={`${message.role}-${index}`}
-            className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
-          >
-            <p
-              className={`max-w-[92%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-6 ${
-                message.role === "user"
-                  ? "rounded-br-md bg-[#ff441f] text-white"
-                  : "rounded-bl-md border border-[#2c403d] bg-[#f3f5f4] text-[#0f1b1a]"
-              }`}
-            >
-              {message.content}
-            </p>
-          </div>
-        ))}
-        {loading && (
-          <div className="flex justify-start" role="status">
-            <p className="rounded-2xl rounded-bl-md border border-[#2c403d] bg-[#142320] px-3.5 py-2.5 text-sm text-[#c9d5d2]">
-              botti está consultando las herramientas…
-            </p>
-          </div>
-        )}
-      </div>
-
-      <div className="border-t border-[#243633] px-4 pb-4 pt-3">
-        <div className="flex flex-wrap gap-1.5">
-          {SUGGESTIONS.map((suggestion) => (
+    <>
+      {open && (
+        <div
+          id="botti-chat-window"
+          role="dialog"
+          aria-modal="false"
+          aria-label="Chat con botti"
+          className="fixed bottom-24 right-3 z-50 flex h-[min(70vh,600px)] w-[calc(100vw-1.5rem)] max-w-[400px] flex-col overflow-hidden rounded-2xl border border-[var(--rappi-line-strong)] bg-[var(--rappi-surface)] shadow-[0_24px_60px_rgba(26,26,26,0.28)] sm:right-6 sm:w-[390px]"
+        >
+          <div className="flex items-center justify-between gap-3 border-b-2 border-[var(--rappi-orange)] bg-[var(--rappi-ink)] px-4 py-3 text-white">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span
+                aria-hidden="true"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--rappi-orange)] text-sm font-black text-white"
+              >
+                b
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-bold leading-none">botti</p>
+                <p className="mt-1 truncate text-[11px] text-white/65">
+                  Asistente de disponibilidad · filtros activos
+                </p>
+              </div>
+            </div>
             <button
-              key={suggestion}
               type="button"
-              disabled={loading}
-              onClick={() => {
-                setInput(suggestion);
-                void submitQuestion(suggestion);
-              }}
-              className="rounded-full border border-[#334744] px-2.5 py-1 text-[11px] text-[#c9d5d2] transition-colors hover:border-[#ff441f] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+              onClick={closeChat}
+              aria-label="Cerrar chat de botti"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-white/70 transition-colors hover:bg-white/10 hover:text-white"
             >
-              {suggestion}
-            </button>
-          ))}
-        </div>
-
-        <form onSubmit={handleSubmit} className="mt-3">
-          <label htmlFor="chat-input" className="sr-only">
-            Tu pregunta para botti
-          </label>
-          <textarea
-            id="chat-input"
-            value={input}
-            onChange={(event) => setInput(event.target.value)}
-            onKeyDown={handleKeyDown}
-            rows={2}
-            maxLength={1200}
-            placeholder="Pregunta sobre los datos filtrados…"
-            className="block w-full resize-none rounded-xl border border-[#334744] bg-[#142320] px-3 py-2.5 text-sm text-white placeholder:text-[#7f918d] outline-none focus:border-[#ff441f]"
-          />
-          <div className="mt-2 flex items-center justify-between gap-3">
-            <p className="text-[11px] text-[#8fa09c]">
-              Enter envía · Shift+Enter hace salto de línea
-            </p>
-            <button
-              type="submit"
-              disabled={loading || input.trim().length === 0}
-              className="rounded-lg bg-[#ff441f] px-3.5 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {loading ? "Consultando…" : "Preguntar"}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 20 20"
+                fill="none"
+                className="h-4 w-4"
+              >
+                <path
+                  d="M5 5l10 10M15 5L5 15"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+              </svg>
             </button>
           </div>
-        </form>
 
-        {error && (
-          <p
-            role="alert"
-            className="mt-3 rounded-lg border border-[#7f2d19] bg-[#3a1a12] px-3 py-2 text-xs leading-5 text-[#ffd3c6]"
+          <div
+            ref={scrollRef}
+            className="botti-scroll flex-1 space-y-3 overflow-y-auto bg-[var(--rappi-canvas)] px-3.5 py-4"
+            aria-live="polite"
           >
-            {error}
-          </p>
-        )}
+            {messages.length === 0 && (
+              <>
+                <div className="rounded-xl border border-[var(--rappi-line)] bg-white p-3.5 text-xs leading-5 text-[var(--rappi-muted)]">
+                  <p className="font-semibold text-[var(--rappi-ink)]">
+                    Pregúntame sobre los datos filtrados.
+                  </p>
+                  <p className="mt-1">
+                    Promedios, patrones por hora o día, huecos, anomalías y
+                    calidad. Las cifras salen de herramientas deterministas.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {SUGGESTIONS.map((suggestion) => (
+                    <button
+                      key={suggestion}
+                      type="button"
+                      disabled={loading}
+                      onClick={() => {
+                        setInput(suggestion);
+                        void submitQuestion(suggestion);
+                      }}
+                      className="rounded-full border border-[var(--rappi-orange-line)] bg-white px-2.5 py-1 text-left text-[11px] leading-4 text-[var(--rappi-ink-soft)] transition-colors hover:border-[var(--rappi-orange)] hover:text-[var(--rappi-orange-dark)] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {suggestion}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
 
-        {lastMeta && (
-          <p className="mt-3 text-[11px] leading-5 text-[#8fa09c]">
-            Última respuesta: {lastMeta.provider} · {lastMeta.model}
-            {lastMeta.tools.length > 0
-              ? ` · herramientas: ${lastMeta.tools.join(", ")}`
-              : " · sin herramientas"}
-          </p>
+            {messages.map((message, index) => (
+              <div
+                key={`${message.role}-${index}`}
+                className={`flex ${
+                  message.role === "user" ? "justify-end" : "justify-start"
+                }`}
+              >
+                <p
+                  className={`max-w-[88%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-[13px] leading-5 ${
+                    message.role === "user"
+                      ? "rounded-br-sm bg-[var(--rappi-orange)] text-white"
+                      : "rounded-bl-sm border border-[var(--rappi-line)] bg-white text-[var(--rappi-ink)]"
+                  }`}
+                >
+                  {message.content}
+                </p>
+              </div>
+            ))}
+
+            {loading && (
+              <div className="flex justify-start" role="status">
+                <p className="rounded-2xl rounded-bl-sm border border-[var(--rappi-line)] bg-white px-3.5 py-2.5 text-[13px] text-[var(--rappi-muted)]">
+                  botti está consultando las herramientas…
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="border-t border-[var(--rappi-line)] bg-white px-3.5 pb-3.5 pt-3">
+            {error && (
+              <p
+                role="alert"
+                className="mb-2 rounded-lg border border-[var(--rappi-orange-line)] bg-[var(--rappi-orange-soft)] px-3 py-2 text-[11px] leading-4 text-[var(--rappi-orange-dark)]"
+              >
+                {error}
+              </p>
+            )}
+
+            <form onSubmit={handleSubmit}>
+              <label htmlFor="botti-chat-input" className="sr-only">
+                Tu pregunta para botti
+              </label>
+              <textarea
+                ref={inputRef}
+                id="botti-chat-input"
+                value={input}
+                onChange={(event) => setInput(event.target.value)}
+                onKeyDown={handleKeyDown}
+                rows={2}
+                maxLength={1200}
+                placeholder="Pregunta sobre los datos filtrados…"
+                className="botti-scroll block w-full resize-none rounded-lg border border-[var(--rappi-line)] bg-[var(--rappi-surface)] px-3 py-2.5 text-[13px] leading-5 text-[var(--rappi-ink)] placeholder:text-[var(--rappi-muted-soft)] outline-none transition-colors focus:border-[var(--rappi-orange)]"
+              />
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <p className="text-[10px] text-[var(--rappi-muted-soft)]">
+                  Enter envía · Shift+Enter nueva línea
+                </p>
+                <button
+                  type="submit"
+                  disabled={loading || input.trim().length === 0}
+                  className="rounded-lg bg-[var(--rappi-orange)] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--rappi-orange-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {loading ? "Consultando…" : "Preguntar"}
+                </button>
+              </div>
+            </form>
+
+            {lastMeta && (
+              <p className="mt-2 truncate text-[10px] text-[var(--rappi-muted-soft)]">
+                {lastMeta.provider} · {lastMeta.model} ·{" "}
+                {lastMeta.tools.length > 0
+                  ? lastMeta.tools.join(", ")
+                  : "sin herramientas"}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      <button
+        ref={buttonRef}
+        type="button"
+        onClick={open ? closeChat : openChat}
+        aria-label={open ? "Cerrar chat de botti" : "Abrir chat de botti"}
+        aria-expanded={open}
+        aria-controls={open ? "botti-chat-window" : undefined}
+        className="fixed bottom-5 right-4 z-50 grid h-14 w-14 place-items-center rounded-full bg-[var(--rappi-orange)] text-white shadow-[0_12px_30px_rgba(255,68,31,0.38)] transition-[transform,background-color] hover:scale-105 hover:bg-[var(--rappi-orange-hover)] focus-visible:outline-offset-4 sm:right-6"
+      >
+        {open ? (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            className="h-5 w-5"
+          >
+            <path
+              d="M6 6l12 12M18 6L6 18"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+            />
+          </svg>
+        ) : (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            className="h-6 w-6"
+          >
+            <path
+              d="M4.5 5.5h15v10.5h-8.2L6.5 20v-4H4.5V5.5Z"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M8.5 10h7M8.5 13h4.5"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            />
+          </svg>
         )}
-      </div>
-    </section>
+      </button>
+    </>
   );
 }
