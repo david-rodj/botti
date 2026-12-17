@@ -105,7 +105,9 @@ export function Dashboard({ data }: { data: DashboardData }) {
             </p>
             <h1 className="mt-2 max-w-3xl text-4xl font-black leading-[1.04] tracking-[-0.035em] text-[var(--rappi-ink)] sm:text-5xl">
               Disponibilidad visible,
-              <span className="text-[var(--rappi-orange)]"> minuto a minuto.</span>
+              <span className="block text-[var(--rappi-orange)]">
+                minuto a minuto.
+              </span>
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--rappi-muted)]">
               Explora la serie agregada de tiendas visibles, detecta saltos
