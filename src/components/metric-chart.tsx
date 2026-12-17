@@ -1,11 +1,11 @@
 "use client";
 
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -14,8 +14,9 @@ import {
 import { formatBogota, formatNumber } from "@/lib/filters";
 import type { MinutePoint, PatternRow } from "@/types";
 
-const AXIS = "#6b7a77";
-const GRID = "#e5ebe8";
+const AXIS = "#8c857f";
+const GRID = "#eeeae6";
+const LINE = "#e7e4e0";
 
 function compact(value: number): string {
   if (Math.abs(value) >= 1_000_000) return `${(value / 1_000_000).toFixed(1)} M`;
@@ -40,7 +41,7 @@ export function MetricChart({
 
   if (sourcePointCount === 0) {
     return (
-      <div className="flex h-[320px] items-center justify-center rounded-xl border border-dashed border-[#cfdad6] bg-[#f8faf9] px-6 text-center text-sm text-[#5c6b68]">
+      <div className="flex h-[320px] items-center justify-center rounded-lg border border-dashed border-[var(--rappi-orange-line)] bg-[var(--rappi-panel)] px-6 text-center text-sm text-[var(--rappi-muted)] sm:h-[340px]">
         No hay observaciones para los filtros seleccionados. Amplía el rango o
         limpia algún filtro.
       </div>
@@ -48,56 +49,82 @@ export function MetricChart({
   }
 
   return (
-    <div className="h-[320px] w-full" aria-label="Serie temporal de disponibilidad promedio por minuto">
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data} margin={{ top: 8, right: 10, left: 0, bottom: 0 }}>
-          <CartesianGrid stroke={GRID} vertical={false} />
-          <XAxis
-            dataKey="label"
-            tick={{ fill: AXIS, fontSize: 11 }}
-            tickLine={false}
-            axisLine={{ stroke: GRID }}
-            minTickGap={52}
-            tickFormatter={(value: string) => value.slice(5)}
+    <div>
+      <div
+        className="h-[320px] w-full sm:h-[340px]"
+        aria-label="Serie temporal de disponibilidad promedio por minuto"
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart
+            data={data}
+            margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+          >
+            <defs>
+              <linearGradient id="bottiAvgGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#ff441f" stopOpacity={0.24} />
+                <stop offset="100%" stopColor="#ff441f" stopOpacity={0.02} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid stroke={GRID} vertical={false} />
+            <XAxis
+              dataKey="label"
+              tick={{ fill: AXIS, fontSize: 11 }}
+              tickLine={false}
+              axisLine={{ stroke: LINE }}
+              minTickGap={56}
+              tickFormatter={(value: string) => value.slice(5)}
+            />
+            <YAxis
+              tick={{ fill: AXIS, fontSize: 11 }}
+              tickLine={false}
+              axisLine={false}
+              width={58}
+              tickFormatter={(value: number) => compact(value)}
+            />
+            <Tooltip
+              contentStyle={{
+                borderRadius: 8,
+                border: "1px solid #e7e4e0",
+                background: "#ffffff",
+                fontSize: 12,
+                boxShadow: "0 10px 28px rgba(26,26,26,0.10)",
+              }}
+              labelStyle={{ color: "#1a1a1a", fontWeight: 600 }}
+              itemStyle={{ color: "#b3260b" }}
+              formatter={(value) => [
+                formatNumber(typeof value === "number" ? value : Number(value)),
+                "Promedio",
+              ]}
+              labelFormatter={(label) => `${String(label)} (hora Bogotá)`}
+            />
+            <Area
+              type="monotone"
+              dataKey="avg"
+              stroke="#ff441f"
+              strokeWidth={2}
+              fill="url(#bottiAvgGradient)"
+              dot={false}
+              activeDot={{ r: 4, fill: "#1a1a1a", stroke: "#ffffff", strokeWidth: 2 }}
+              connectNulls={false}
+              isAnimationActive={false}
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--rappi-muted-soft)]">
+        <span className="inline-flex items-center gap-2 font-medium text-[var(--rappi-muted)]">
+          <span
+            aria-hidden="true"
+            className="h-0.5 w-4 rounded-full bg-[var(--rappi-orange)]"
           />
-          <YAxis
-            tick={{ fill: AXIS, fontSize: 11 }}
-            tickLine={false}
-            axisLine={false}
-            width={58}
-            tickFormatter={(value: number) => compact(value)}
-          />
-          <Tooltip
-            contentStyle={{
-              borderRadius: 10,
-              border: "1px solid #dbe2df",
-              fontSize: 12,
-              boxShadow: "0 8px 24px rgba(15,27,26,.10)",
-            }}
-            labelStyle={{ color: "#0f1b1a", fontWeight: 600 }}
-            formatter={(value) => [
-              formatNumber(typeof value === "number" ? value : Number(value)),
-              "Promedio",
-            ]}
-            labelFormatter={(label) => `${String(label)} (hora Bogotá)`}
-          />
-          <Line
-            type="monotone"
-            dataKey="avg"
-            stroke="#ff441f"
-            strokeWidth={1.8}
-            dot={false}
-            activeDot={{ r: 3, fill: "#0f1b1a", stroke: "#ffffff" }}
-            connectNulls={false}
-            isAnimationActive={false}
-          />
-        </LineChart>
-      </ResponsiveContainer>
-      <p className="mt-1 text-xs text-[#6b7a77]">
-        {downsampled
-          ? `Vista reducida para rendimiento: ${sourcePointCount.toLocaleString("es-CO")} minutos filtrados; la línea se corta en cada hueco real.`
-          : "Cada punto es un minuto real; la línea se corta cuando no hay observaciones."}
-      </p>
+          Promedio por minuto
+        </span>
+        <span>
+          {downsampled
+            ? `Vista reducida para rendimiento: ${sourcePointCount.toLocaleString("es-CO")} minutos filtrados; la serie se corta en cada hueco real.`
+            : "Cada punto es un minuto real; la serie se corta cuando no hay observaciones."}
+        </span>
+      </div>
     </div>
   );
 }
@@ -105,7 +132,7 @@ export function MetricChart({
 export function PatternBars({
   rows,
   ariaLabel,
-  color = "#0e7c66",
+  color = "#ff441f",
 }: {
   rows: PatternRow[];
   ariaLabel: string;
@@ -113,7 +140,7 @@ export function PatternBars({
 }) {
   if (rows.length === 0) {
     return (
-      <div className="flex h-[190px] items-center justify-center text-sm text-[#6b7a77]">
+      <div className="flex h-[210px] items-center justify-center rounded-lg border border-dashed border-[var(--rappi-line)] text-sm text-[var(--rappi-muted)]">
         Sin datos en este patrón.
       </div>
     );
@@ -128,7 +155,7 @@ export function PatternBars({
             dataKey="label"
             tick={{ fill: AXIS, fontSize: 11 }}
             tickLine={false}
-            axisLine={{ stroke: GRID }}
+            axisLine={{ stroke: LINE }}
             interval={rows.length > 12 ? 1 : 0}
           />
           <YAxis
@@ -139,12 +166,15 @@ export function PatternBars({
             tickFormatter={(value: number) => compact(value)}
           />
           <Tooltip
-            cursor={{ fill: "rgba(14,124,102,0.08)" }}
+            cursor={{ fill: "rgba(255,68,31,0.06)" }}
             contentStyle={{
-              borderRadius: 10,
-              border: "1px solid #dbe2df",
+              borderRadius: 8,
+              border: "1px solid #e7e4e0",
+              background: "#ffffff",
               fontSize: 12,
+              boxShadow: "0 10px 28px rgba(26,26,26,0.10)",
             }}
+            labelStyle={{ color: "#1a1a1a", fontWeight: 600 }}
             formatter={(value, _name, item) => [
               formatNumber(typeof value === "number" ? value : Number(value)),
               `Promedio · ${item.payload.samples.toLocaleString("es-CO")} muestras`,
@@ -153,8 +183,8 @@ export function PatternBars({
           <Bar
             dataKey="average"
             fill={color}
-            radius={[4, 4, 0, 0]}
-            maxBarSize={36}
+            radius={[3, 3, 0, 0]}
+            maxBarSize={30}
             isAnimationActive={false}
           />
         </BarChart>
