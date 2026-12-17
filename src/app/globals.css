@@ -1,22 +1,42 @@
 @import "tailwindcss";
 
+@theme inline {
+  --font-sans: var(--font-archivo), "Segoe UI", sans-serif;
+  --font-mono: var(--font-plex-mono), "Consolas", monospace;
+}
+
 :root {
   color-scheme: light;
+  --rappi-orange: #ff441f;
+  --rappi-orange-hover: #e73915;
+  --rappi-orange-soft: #fff1ec;
+  --rappi-orange-line: #ffd9cc;
+  --rappi-orange-dark: #b3260b;
+  --rappi-ink: #1a1a1a;
+  --rappi-ink-soft: #2a2624;
+  --rappi-surface: #ffffff;
+  --rappi-canvas: #f7f6f4;
+  --rappi-panel: #fbfaf8;
+  --rappi-line: #e7e4e0;
+  --rappi-line-strong: #d2ccc6;
+  --rappi-muted: #6b6560;
+  --rappi-muted-soft: #8c857f;
 }
 
 html {
-  background: #f3f5f4;
+  background: var(--rappi-canvas);
 }
 
 body {
-  background: #f3f5f4;
-  color: #0f1b1a;
-  font-family: "Aptos", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  background: var(--rappi-canvas);
+  color: var(--rappi-ink);
+  font-family: var(--font-archivo), "Segoe UI", sans-serif;
 }
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
 }
 
@@ -24,14 +44,20 @@ button:not(:disabled) {
   cursor: pointer;
 }
 
+::selection {
+  background: var(--rappi-orange-line);
+  color: var(--rappi-ink);
+}
+
 :focus-visible {
-  outline: 2px solid #ff441f;
+  outline: 2px solid var(--rappi-orange);
   outline-offset: 2px;
 }
 
-::selection {
-  background: #ffd7ca;
-  color: #0f1b1a;
+/* Thin scrollbars inside message and anomaly logs. */
+.botti-scroll {
+  scrollbar-color: var(--rappi-line-strong) transparent;
+  scrollbar-width: thin;
 }
 
 @media (prefers-reduced-motion: reduce) {
