@@ -9,7 +9,7 @@ Dashboard y chatbot de disponibilidad de tiendas para la prueba técnica **AI-Po
 ## Qué incluye
 
 1. **Dashboard:** KPIs ponderados por muestras, serie de 1 minuto, patrones por hora/día de semana, ranking de anomalías, tabla paginada a 50 filas y filtros de rango, horas, días y tipo de día.
-2. **Chatbot `botti`:** `/api/chat` valida la solicitud, llama a Groq (`openai/gpt-oss-120b`) y cae automáticamente a Google AI Studio (`gemini-3.1-flash-lite`, luego `gemini-3.5-flash-lite`). El LLM solo decide herramientas y redacta; los cálculos los hace TypeScript.
+2. **Chatbot `botti`:** `/api/chat` valida la solicitud y usa Google AI Studio (`gemini-3.1-flash-lite`, luego `gemini-3.5-flash-lite`). El LLM solo decide herramientas y redacta; los cálculos los hace TypeScript.
 3. **Calidad y alcance:** panel con inventario SHA-256, duplicados, overlaps, conflictos, huecos, cobertura y método de anomalías.
 
 ## Decisiones de arquitectura
@@ -27,8 +27,8 @@ Requisitos: Node.js LTS, npm, Python 3 y Git. No se requiere Docker ni Ollama.
 ```bash
 npm install
 cp .env.example .env.local
-# completa GROQ_API_KEY (opcional pero recomendado como primario) y
-# GOOGLE_GENERATIVE_AI_API_KEY (necesaria para el fallback Gemini)
+# completa GOOGLE_GENERATIVE_AI_API_KEY y, si quieres,
+# GEMINI_MODEL / GEMINI_FALLBACK_MODEL
 npm run dev
 ```
 
@@ -38,9 +38,7 @@ Abre `http://localhost:3000`.
 
 | Variable | Uso |
 | --- | --- |
-| `GROQ_API_KEY` | Clave server-only de Groq. Si está presente, es el proveedor primario. |
-| `GROQ_MODEL` | Default `openai/gpt-oss-120b`. |
-| `GOOGLE_GENERATIVE_AI_API_KEY` | Clave server-only de Google AI Studio para el fallback. |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | Clave server-only de Google AI Studio. |
 | `GEMINI_MODEL` | Default `gemini-3.1-flash-lite`. |
 | `GEMINI_FALLBACK_MODEL` | Default `gemini-3.5-flash-lite`. |
 
@@ -93,7 +91,7 @@ El comando falla con mensaje claro si falta la entrada, no hay CSV, cambian las 
   - `get_data_quality`: resumen o listas acotadas de huecos, conflictos o archivos.
 - Las herramientas aplican por defecto los **filtros activos del dashboard**. Si el usuario pide explícitamente “entre semana”, “fin de semana”, horas o rangos, el modelo envía un `filters` parcial y la tool devuelve `effectiveFilters`.
 - **Límites:** máximo dos rondas de herramientas, una tool por ronda, sin llamadas en paralelo; deadline global de 25 s; timeout de 8 s por intento; `max_tokens` 400; salida de tool ≤ 4,000 caracteres.
-- **Fallback:** Groq → Gemini 3.1 Flash Lite → Gemini 3.5 Flash Lite. Solo se usa si hay claves configuradas. El endpoint nunca devuelve claves, stack traces ni body del proveedor; el dashboard funciona aunque el LLM esté caído.
+- **Proveedor y fallback:** Gemini 3.1 Flash Lite → Gemini 3.5 Flash Lite. El endpoint nunca devuelve claves, stack traces ni body del proveedor; el dashboard funciona aunque el LLM esté caído.
 - **Rate limit:** cooldown en cliente y límite en memoria por IP como medida best-effort (12 solicitudes/minuto). En serverless no es un límite global persistente.
 - **Acción `applyDashboardFilter`:** fuera del MVP (P1); no se afirma que el chat cambie los filtros del dashboard.
 
@@ -114,7 +112,6 @@ npm run build
 Despliegue en Vercel:
 
 ```bash
-npx vercel env add GROQ_API_KEY production
 npx vercel env add GOOGLE_GENERATIVE_AI_API_KEY production
 npx vercel env add GEMINI_MODEL production
 npx vercel env add GEMINI_FALLBACK_MODEL production

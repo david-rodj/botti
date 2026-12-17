@@ -170,7 +170,7 @@ export interface ChatRequest {
 
 export interface ChatResponse {
   message: string;
-  provider: "groq" | "gemini";
+  provider: "gemini";
   model: string;
   action?: {
     type: "applyDashboardFilter";

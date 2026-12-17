@@ -1,6 +1,6 @@
 import type { ToolDefinition } from "@/lib/chat-tools";
 
-export type ProviderName = "groq" | "gemini";
+export type ProviderName = "gemini";
 
 export interface LlmToolCall {
   id: string;
@@ -62,16 +62,6 @@ function env(name: string): string {
 
 export function buildProviderChain(): ProviderConfig[] {
   const chain: ProviderConfig[] = [];
-
-  const groqKey = env("GROQ_API_KEY");
-  if (groqKey) {
-    chain.push({
-      provider: "groq",
-      model: env("GROQ_MODEL") || "openai/gpt-oss-120b",
-      apiKey: groqKey,
-      endpoint: "https://api.groq.com/openai/v1/chat/completions",
-    });
-  }
 
   const googleKey = env("GOOGLE_GENERATIVE_AI_API_KEY");
   if (googleKey) {
@@ -169,9 +159,6 @@ async function callProvider(
     if (tools && tools.length > 0) {
       payload.tools = tools;
       payload.tool_choice = "auto";
-    }
-    if (config.provider === "groq" && config.model.includes("gpt-oss")) {
-      payload.reasoning_effort = "low";
     }
 
     const response = await fetch(config.endpoint, {
