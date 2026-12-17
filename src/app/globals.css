@@ -4,8 +4,41 @@
   color-scheme: light;
 }
 
+html {
+  background: #f3f5f4;
+}
+
 body {
-  background: #fafafa;
-  color: #18181b;
-  font-family: Arial, Helvetica, sans-serif;
+  background: #f3f5f4;
+  color: #0f1b1a;
+  font-family: "Aptos", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid #ff441f;
+  outline-offset: 2px;
+}
+
+::selection {
+  background: #ffd7ca;
+  color: #0f1b1a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }
