@@ -1,6 +1,6 @@
 # botti — AI-Powered Dashboard
 
-Dashboard y chatbot de disponibilidad de tiendas para la prueba técnica **AI-Powered Dashboard (Rappi Makers 2026)**. Convierte 201 CSV históricos de monitoreo sintético en una aplicación web con KPIs, serie temporal, patrones, anomalías, tabla exploratoria y un asistente conversacional con **Tool Calling determinista**.
+Dashboard y chatbot de disponibilidad de tiendas para la prueba técnica **AI-Powered Dashboard (Rappi Makers 2026)**. Convierte 201 CSV históricos de monitoreo sintético en una aplicación web con KPIs, serie temporal, patrones, anomalías, tabla exploratoria y un asistente conversacional con **Tool Calling determinista** en un widget flotante, usando la identidad visual de Rappi (naranja, negro y blanco).
 
 - **Aplicación:** https://botti-rho.vercel.app
 - **Repositorio:** https://github.com/david-rodj/botti
@@ -9,8 +9,18 @@ Dashboard y chatbot de disponibilidad de tiendas para la prueba técnica **AI-Po
 ## Qué incluye
 
 1. **Dashboard:** KPIs ponderados por muestras, serie de 1 minuto, patrones por hora/día de semana, ranking de anomalías, tabla paginada a 50 filas y filtros de rango, horas, días y tipo de día.
-2. **Chatbot `botti`:** `/api/chat` valida la solicitud y usa Google AI Studio (`gemini-3.1-flash-lite`, luego `gemini-3.5-flash-lite`). El LLM solo decide herramientas y redacta; los cálculos los hace TypeScript.
+2. **Chatbot `botti`:** botón flotante abajo a la derecha que abre una ventana compacta de conversación. `/api/chat` valida la solicitud y usa Google AI Studio (`gemini-3.1-flash-lite`, luego `gemini-3.5-flash-lite`). El LLM solo decide herramientas y redacta; los cálculos los hace TypeScript.
 3. **Calidad y alcance:** panel con inventario SHA-256, duplicados, overlaps, conflictos, huecos, cobertura y método de anomalías.
+4. **Interfaz con identidad Rappi:** paleta naranja `#FF441F`, negro `#1A1A1A`, blanco y neutros cálidos; tipografía Archivo para UI/display e IBM Plex Mono para timestamps y cifras.
+
+## Interfaz y widget de chat
+
+- **Layout de escritorio:** cabecera negra con acento naranja, hero editorial, deck de filtros, tira de KPIs (la primera celda en naranja Rappi), gráfico principal tipo área con degradado naranja y bitácora de anomalías al costado. Debajo: patrones por hora/día, tabla paginada y ledger de calidad.
+- **Gráfico principal:** máximo 600 puntos representados, sin animaciones y con `connectNulls={false}`; los huecos reales parten la serie y no se interpolan.
+- **Botón flotante:** fijo abajo a la derecha, circular, naranja Rappi, con `aria-label` y `aria-expanded`.
+- **Ventana del chat:** anclada abajo a la derecha (máx. 400 px de ancho por 600 px de alto); en móvil usa `calc(100vw - 1.5rem)` y `min(70vh, 600px)`. Incluye cabecera oscura con botón cerrar, mensajes con scroll, sugerencias iniciales, estado de carga, errores y metadatos discretos del proveedor/herramientas.
+- **Comportamiento:** al abrir enfoca el textarea; `Escape` o el botón de cerrar cierran la ventana y devuelven el foco al botón flotante; la conversación se conserva al cerrar y reabrir.
+- **Verificación visual:** revisada con capturas en escritorio 1440 px y móvil emulado de 390 px sin desbordamiento horizontal del documento.
 
 ## Decisiones de arquitectura
 
@@ -132,3 +142,5 @@ Preguntas sugeridas:
 - Filtra el dashboard a horas sin datos (por ejemplo 03:00) y pregunta por el promedio → debe responder que no hay datos.
 
 Casos negativos comprobados: JSON malformado (400), filtro de hora 25 (400), roles no alternados, `limit` fuera de rango, body > 12 KB (413) y proveedor primario no disponible (fallback o 503 controlado).
+
+Widget comprobado con automatización de navegador: abrir con el botón flotante, foco en `#botti-chat-input`, consulta real con respuesta numérica correcta, cierre con `Escape` devolviendo foco al botón, reapertura conservando los mensajes y ventana dentro de un viewport móvil de 390 px.
